@@ -46,6 +46,7 @@ in
   environment.systemPackages = with pkgs; [
     onlyoffice-desktopeditors
     vlc
+    spotify
     gimp
 
     mkchromecast
@@ -54,6 +55,26 @@ in
 
     vesktop
     discord
+    # Hash surchargé : l'éditeur a republié le tarball 8.1.0 sans changer de version.
+    # À retirer dès que nixpkgs corrige son hash.
+    (anydesk.overrideAttrs (old: {
+      src = pkgs.fetchurl {
+        url = old.src.url;
+        hash = "sha256-zS5P2eyTHZY7cBW8mQ2Q6M0lXcx9VZZTtpG3Bb6u7IQ=";
+      };
+      # Le patchelf de nixpkgs (long rpath) corrompt cet exécutable non-PIE et
+      # fait segfaulter ld.so. On ne change que l'interpréteur et les libs
+      # passent par LD_LIBRARY_PATH.
+      postFixup = ''
+        patchelf --set-interpreter $(cat $NIX_CC/nix-support/dynamic-linker) $out/bin/anydesk
+        wrapProgram $out/bin/anydesk \
+          --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath old.buildInputs} \
+          --prefix PATH : ${lib.makeBinPath [ pkgs.lsb-release pkgs.pciutils ]} \
+          --prefix GDK_BACKEND : x11 \
+          --suffix PATH : ${lib.makeBinPath [ pkgs.net-tools ]} \
+          --set GTK_THEME Adwaita
+      '';
+    }))
 
     libsForQt5.qt5ct
     qt6Packages.qt6ct
@@ -67,6 +88,7 @@ in
     bitwarden-cli
     git
     fastfetch
+    ddcutil
     affine
 
     teleport
@@ -76,7 +98,24 @@ in
     bottles
     wineWowPackages.stable
     winetricks
-    
+
+    # Rétro-ingénierie (utilisés par REA)
+    gdb
+    frida-tools
+    python3Packages.frida-python
+    rizin
+    # cutter : build cassé avec Qt 6.12 (uic: "AddressableItemList<>"), à réessayer plus tard
+    binutils
+    jdk21  # requis par Ghidra (analyzeHeadless cherche `java` dans le PATH)
+    # REA n'accepte que Ghidra 12.1.x ; nixpkgs est en 12.2 -> on épingle 12.1.4
+    (ghidra-bin.overrideAttrs (old: rec {
+      version = "12.1.4";
+      src = pkgs.fetchzip {
+        url = "https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_${version}_build/ghidra_${version}_PUBLIC_20260921.zip";
+        hash = "sha256-ZD4Vs1i7BMvrneAbAiOc7F9iBj64Rbom+PaVO//TzK8=";
+      };
+    }))
+
     piper
    
     r2modman

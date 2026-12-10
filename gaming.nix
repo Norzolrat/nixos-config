@@ -41,6 +41,13 @@ let
         '--env=VK_LOADER_DRIVERS_SELECT=*nvidia*'
       )
     fi
+    # Le Flatpak n'hérite pas des variables de session : cache de shaders sans
+    # limite aussi ici (voir matebook-gt.nix).
+    env_args+=(
+      --env=__GL_SHADER_DISK_CACHE=1
+      --env=__GL_SHADER_DISK_CACHE_SIZE=100000000000
+      --env=__GL_SHADER_DISK_CACHE_SKIP_CLEANUP=1
+    )
     exec flatpak run "''${env_args[@]}" \
       --branch=master --arch=x86_64 \
       --command=hytale-launcher-wrapper \

@@ -43,9 +43,9 @@
     ];
   };
 
-  # initrd systemd : Plymouth démarre alors dans l'initrd et la poignée de
-  # main vers le système est continue. Sans ça, l'écran clignote au passage.
-  boot.initrd.systemd.enable = true;
+  # L'initrd systemd est désormais le seul (l'initrd scripté a été retiré de
+  # nixpkgs) : Plymouth démarre dans l'initrd, la poignée de main vers le
+  # système est continue. Plus d'option à activer.
 
   #############################################################################
   # Silence
@@ -62,7 +62,6 @@
   ];
 
   boot.consoleLogLevel = 0;
-  boot.initrd.verbose = false;
 
   # En cas de problème, tout reste consultable :
   #   Échap pendant le démarrage        → bascule sur les logs en direct

@@ -26,7 +26,7 @@
   # retire. À supprimer quand nixpkgs corrigera le paquet.
   boot.kernelPackages = pkgs.linuxPackages_latest.extend (self: super: {
     v4l2loopback = super.v4l2loopback.overrideAttrs (old: {
-      postInstall = old.postInstall + ''
+      postInstall = (old.postInstall or "") + ''
         rm -f $out/lib/modules/*/modules.*
       '';
     });
@@ -79,6 +79,16 @@
 
   environment.sessionVariables.LIBVA_DRIVER_NAME = "iHD";
 
+  # Cache de shaders NVIDIA (GL et Vulkan, dans ~/.cache/nvidia/GLCache) : sans
+  # ces variables le pilote plafonne le cache et le purge une fois la limite
+  # atteinte, d'où des shaders recompilés à chaque lancement de jeu.
+  # Lues au login : redémarrer la session (et Steam) après un rebuild.
+  environment.sessionVariables = {
+    __GL_SHADER_DISK_CACHE = "1";
+    __GL_SHADER_DISK_CACHE_SIZE = "100000000000";  # 100 Go
+    __GL_SHADER_DISK_CACHE_SKIP_CLEANUP = "1";     # plus de purge automatique
+  };
+
   #############################################################################
   # Thunderbolt / USB4 — autorisation des périphériques (eGPU)
   #############################################################################
@@ -129,10 +139,12 @@
     nvidiaSettings = true;
     package = config.boot.kernelPackages.nvidiaPackages.stable;  # 595.84
 
-    # Laissé au défaut (false) volontairement : la reprise après suspension est
-    # le point faible d'un eGPU, le lien Thunderbolt pouvant disparaître pendant
-    # le sommeil. À ne tenter qu'une fois le reste stabilisé.
-    # powerManagement.enable = false;
+    # Sauvegarde/restaure l'état du GPU autour de la veille (services
+    # nvidia-suspend/resume, NVreg_PreserveVideoMemoryAllocations=1). Sans ça,
+    # les écrans branchés sur l'eGPU restaient noirs au réveil (Xid 13 puis
+    # « Failed to apply atomic modeset », constaté le 2026-12-06). Le lien
+    # Thunderbolt peut encore retomber pendant le sommeil : à surveiller.
+    powerManagement.enable = true;
 
     # Pas de PRIME : il sert aux GPU internes muxés et exige des identifiants de
     # bus figés — or celui de l'eGPU disparaît dès qu'on le débranche.
@@ -261,6 +273,24 @@
   services.power-profiles-daemon.enable = true;  # ne pas cumuler avec TLP
   services.thermald.enable = true;
   powerManagement.enable = true;
+
+  # Jamais de mise en veille : la machine doit rester joignable sur le réseau.
+  # Seuls les écrans s'éteignent (idle « screen-off » de Noctalia, dans
+  # desktop.nix). Le noyau n'utilisait déjà pas la veille profonde S3 :
+  # /sys/power/mem_sleep vaut « [s2idle] deep », le mode actif est entre
+  # crochets. C'est donc la veille elle-même qu'on interdit, quel que soit le
+  # déclencheur : inactivité, capot, `systemctl suspend`.
+  systemd.sleep.settings.Sleep = {
+    AllowSuspend = "no";
+    AllowHibernation = "no";
+    AllowHybridSleep = "no";
+    AllowSuspendThenHibernate = "no";
+  };
+
+  # Capot fermé : rien, plutôt qu'une tentative de veille qui serait refusée.
+  # Vaut aussi sur secteur (HandleLidSwitchExternalPower reprend cette valeur).
+  # Attention : refermé dans un sac, le portable reste allumé.
+  services.logind.settings.Login.HandleLidSwitch = "ignore";
 
   environment.systemPackages = with pkgs; [
     powertop
