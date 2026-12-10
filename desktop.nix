@@ -21,18 +21,53 @@ let
     };
   });
   niriPkgs = inputs.niri.overlays.niri pkgsWithOldDisplayInfo pkgsWithOldDisplayInfo;
+
+  # Mod+M : amène Spotify (flottant) sur le bureau courant, ou le renvoie sur
+  # le bureau « scratch » s'il y est déjà. Le lance s'il est fermé.
+  spotifyToggle = pkgs.writeShellApplication {
+    name = "spotify-toggle";
+    runtimeInputs = [ pkgs.jq ];
+    text = ''
+      window_id() {
+        niri msg -j windows | jq -r 'first(.[] | select(.app_id == "spotify") | .id) // empty'
+      }
+
+      id=$(window_id)
+      if [ -z "$id" ]; then
+        niri msg action spawn -- spotify
+        for _ in $(seq 50); do
+          sleep 0.2
+          id=$(window_id)
+          [ -n "$id" ] && break
+        done
+        [ -n "$id" ] || exit 0
+      fi
+
+      workspaces=$(niri msg -j workspaces)
+      read -r ws_id ws_idx ws_output < <(jq -r 'first(.[] | select(.is_focused)) | "\(.id) \(.idx) \(.output)"' <<<"$workspaces")
+      win_ws=$(niri msg -j windows | jq -r --argjson id "$id" '.[] | select(.id == $id) | .workspace_id')
+      win_output=$(jq -r --arg ws "$win_ws" '.[] | select((.id | tostring) == $ws) | .output' <<<"$workspaces")
+
+      if [ "$win_ws" = "$ws_id" ]; then
+        niri msg action move-window-to-workspace --window-id "$id" --focus false scratch
+      else
+        if [ "$win_output" = "$ws_output" ]; then
+          niri msg action move-window-to-workspace --window-id "$id" --focus false "$ws_idx"
+        else
+          niri msg action move-window-to-monitor --id "$id" "$ws_output"
+        fi
+        niri msg action focus-window --id "$id"
+      fi
+    '';
+  };
 in
 {
-  imports = [ inputs.piri.nixosModules.piri ];
-
   # --- niri ---
 
   programs.niri = {
     enable = true;
     package = niriPkgs.niri-stable;   # stable : pas de saut de version à chaque flake update
   };
-
-  services.piri.enable = true;   # scratchpads, configurés plus bas (piri.toml)
 
   # niri ne fournit pas de portail : gnome (capture d'écran) + gtk (fichiers).
   xdg.portal = {
@@ -138,6 +173,7 @@ in
     tesseract         # OCR (Mod+Shift+T)
     hyprpicker        # pipette (Mod+Shift+C)
     wf-recorder       # enregistrement d'écran
+    spotifyToggle     # Mod+M
 
     bibata-cursors
     libsForQt5.qt5ct
@@ -300,25 +336,6 @@ in
       notify = true;
       tray = "auto";   # icône seulement quand un périphérique est branché
     };
-
-    # Scratchpads piri. Fichier en lecture seule : `piri scratchpads <nom> add`
-    # ne marche pas, ils se déclarent ici.
-    xdg.configFile."niri/piri.toml".text = ''
-      [piri.plugins]
-      scratchpads = true
-
-      [piri.scratchpad]
-      default_size = "40% 60%"
-      default_margin = 50
-
-      # size et margin sont obligatoires pour chaque scratchpad.
-      [scratchpads.spotify]
-      command = "spotify"
-      app_id = "spotify"
-      direction = "fromRight"
-      size = "40% 60%"
-      margin = 50
-    '';
 
     # Un lien par image : le dossier reste inscriptible.
     home.file."Pictures/Wallpapers/default.png".source = ./wallpapers/default.png;

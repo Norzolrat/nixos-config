@@ -188,11 +188,16 @@ window-rule {
     opacity 1.0
 }
 
-// Spotify : sur « scratch », sans voler le focus.
+// Spotify : flottant sur « scratch », sans voler le focus. Mod+M l'amène sur
+// le bureau courant et l'y renvoie (spotify-toggle, desktop.nix).
 window-rule {
     match app-id=r#"^spotify$"#
     open-on-workspace "scratch"
     open-focused false
+    open-floating true
+    default-column-width { proportion 0.4; }
+    default-window-height { proportion 0.6; }
+    default-floating-position x=50 y=0 relative-to="right"
 }
 
 // Utilitaires de réglage : flottants.
@@ -337,8 +342,7 @@ binds {
     Mod+Ctrl+Up   hotkey-overlay-title="Envoyer la colonne au bureau du dessus" { move-column-to-workspace-up; }
     Mod+Ctrl+Down hotkey-overlay-title="Envoyer la colonne au bureau du dessous" { move-column-to-workspace-down; }
 
-    // piri sort Spotify de l'écran et le ramène (et le lance s'il est fermé).
-    Mod+M     hotkey-overlay-title="Afficher ou masquer Spotify" { spawn "piri" "scratchpads" "spotify" "toggle"; }
+    Mod+M     hotkey-overlay-title="Afficher ou masquer Spotify" { spawn "spotify-toggle"; }
 
     Mod+S     hotkey-overlay-title="Aller au bureau scratch" { focus-workspace "scratch"; }
     Mod+Alt+S hotkey-overlay-title="Envoyer la colonne au bureau scratch" { move-column-to-workspace "scratch"; }
