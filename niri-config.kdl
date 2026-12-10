@@ -1,15 +1,9 @@
 // Configuration niri.
-//
-// Les raccourcis portent un attribut hotkey-overlay-title : c'est lui qui
-// sert de description, à la fois dans l'aide-mémoire natif de niri et dans
-// le plugin Noctalia « keybind-cheatsheet ». Dans le bloc binds, une ligne
-// de la forme //"Nom" ouvre une catégorie pour le plugin — d'où les
-// en-têtes entre guillemets. Un commentaire ordinaire ne doit donc jamais
-// commencer par un guillemet, sous peine de créer une catégorie fantôme.
+// Dans binds, une ligne //"Nom" ouvre une catégorie de l'aide-mémoire (plugin
+// keybind-cheatsheet) : un commentaire ordinaire ne doit jamais commencer par
+// un guillemet. hotkey-overlay-title sert de description.
 
-//////////////////////////////////////////////////////////////////////
-// Entrées
-//////////////////////////////////////////////////////////////////////
+// --- Entrées ---
 
 input {
     keyboard {
@@ -27,38 +21,26 @@ input {
         dwt
         middle-emulation
         scroll-factor 0.5
-        // Deux chemins indépendants vers le clic droit :
-        // - tap-button-map : un TAP à 2 doigts (effleurement bref, pas de
-        //   pression physique) = clic droit. Indépendant de click-method,
-        //   déjà validé, fonctionne bien.
-        // - click-method button-areas : une PRESSION physique dans le coin
-        //   bas-droit = clic droit (clickfinger ne permet pas ça, il ne
-        //   distingue que le nombre de doigts, pas la position).
+        // Clic droit : tap à 2 doigts, ou appui dans le coin bas-droit.
         tap-button-map "left-right-middle"
         click-method "button-areas"
     }
 
     focus-follows-mouse
 
-    // L'écran tactile FTSC1000 DOIT être associé explicitement à la dalle
-    // interne. Sans cette ligne, niri l'associe à la première sortie
-    // déclarée — potentiellement le HDMI absent — et les touches partent
-    // dans le vide.
+    // Sinon le tactile est associé à la première sortie déclarée.
     touch {
         map-to-output "eDP-1"
     }
 }
 
-//////////////////////////////////////////////////////////////////////
-// Sorties
-//////////////////////////////////////////////////////////////////////
+// --- Sorties ---
 
 output "eDP-1" {
     mode "2880x1920@120.000"
     scale 1.5
     position x=0 y=0
-    // Économie de batterie sur dalle 120Hz : décommente si besoin
-    // variable-refresh-rate on-demand=true
+    // Pour économiser la batterie : variable-refresh-rate on-demand=true
 }
 
 output "HDMI-A-1" {
@@ -67,38 +49,21 @@ output "HDMI-A-1" {
     position x=1920 y=0
 }
 
-// Iiyama PL3266Q sur l'eGPU (DP-6). Sans bloc dédié, niri prend le mode
-// préféré, soit 60 Hz.
+// Iiyama PL3266Q sur l'eGPU : sans ce bloc, niri reste à 60 Hz.
 output "DP-6" {
     mode "2560x1440@143.912"
     scale 1.0
     position x=1920 y=0
 }
 
-// ESSENTIEL — ne pas retirer. niri énumère toutes les cartes DRM et en choisit
-// une comme GPU de rendu ; cette ligne le fixe sur l'iGPU Arc.
-//
-// Ce n'est plus un simple filet de sécurité depuis que le pilote NVIDIA est
-// activé (matebook-gt.nix) : la 4070 expose désormais un vrai nœud DRM quand
-// elle est branchée, et sans cet épinglage niri pourrait rendre la session
-// dessus — l'écran du portable s'éteindrait, et débrancher l'eGPU ferait
-// tomber la session.
-//
-// L'adresse est un chemin PCI, pas un « renderD128 » : le nommage DRM n'est
-// pas stable (l'Arc est « card1 », pas « card0 ») et il bouge selon l'ordre de
-// sonde, alors que le chemin PCI de l'iGPU ne change jamais.
-// Pour retrouver les nœuds : `ls -l /dev/dri/by-path/`.
-//
-// Contrepartie assumée : tout le rendu passe par l'Arc. Pour faire tourner un
-// jeu sur la 4070, le lancer avec `prime-run` (défini dans matebook-gt.nix).
+// ESSENTIEL : épingle le rendu sur l'iGPU Arc, par chemin PCI (les noms
+// cardN / renderD changent). Sans ça niri pourrait rendre sur la 4070, et
+// débrancher l'eGPU ferait tomber la session. Nœuds : ls -l /dev/dri/by-path/
 debug {
-//     render-drm-device "/dev/dri/renderD128"
     render-drm-device "/dev/dri/by-path/pci-0000:00:02.0-render"
 }
 
-//////////////////////////////////////////////////////////////////////
-// Disposition
-//////////////////////////////////////////////////////////////////////
+// --- Disposition ---
 
 layout {
     gaps 8
@@ -131,75 +96,34 @@ layout {
         color "#00000030"
     }
 
-    // Réserve la place de la barre Noctalia (bar.position = top).
-    // À ajuster si la barre déborde ou laisse un vide.
+    // À ajuster si la barre Noctalia déborde ou laisse un vide.
     struts {
         top 0
         bottom 0
     }
 }
 
-//////////////////////////////////////////////////////////////////////
-// Démarrage
-//////////////////////////////////////////////////////////////////////
+// --- Démarrage ---
+// Noctalia est lancé par systemd (desktop.nix), pas ici : sinon deux instances.
 
-// Le shell (barre, panneaux, verrouillage, fond d'écran) n'est PAS lancé
-// ici : programs.noctalia.systemd.enable dans desktop.nix en fait un service
-// utilisateur, démarré avec graphical-session.target. Le lancer aussi depuis
-// niri donnerait deux instances.
-
-// niri n'a pas de scratchpad qui se superpose au workspace courant.
-// L'approximation la plus proche est un workspace nommé, atteignable d'une
-// touche depuis n'importe où (Mod+S).
-// Différence à accepter : il REMPLACE la vue au lieu de la recouvrir.
+// niri n'a pas de scratchpad superposé : un workspace nommé, accessible par Mod+S.
 workspace "scratch"
 
-// Méthode de saisie (voir i18n.inputMethod dans desktop.nix).
 spawn-at-startup "fcitx5"
 
-// EasyEffects n'est PLUS lancé au démarrage.
-//
-// Il s'insérait dans les deux chemins audio en n'y apportant rien : ses
-// chaînes ne contenaient que des instruments de mesure (ee_sie_spectrum,
-// ee_soe_output_level…) et aucun preset n'a jamais été enregistré. En
-// revanche il cassait le micro du casque Bluetooth : les applis captaient
-// « Easy Effects Source », et la détection d'usage du micro par WirePlumber
-// ne traverse pas ses nodes (pas de node.link-group), donc la carte restait
-// en a2dp-sink, sans voie micro — silence total.
-//
-// Sans lui, les applis retombent sur la source par défaut, qui est le casque,
-// et la bascule vers headset-head-unit se fait toute seule.
-//
-// Le paquet reste installé (cf. apps.nix) : `easyeffects` à la main si tu veux
-// un jour un égaliseur ou une réduction de bruit. Dans ce cas, le micro
-// Bluetooth redeviendra muet dans toute appli branchée sur sa source — il
-// faudra y sélectionner le casque explicitement.
-
-// Spotify démarre avec la session. Il n'a pas de mode « service » : sa
-// fenêtre existe forcément, elle est donc envoyée sur le workspace
-// « scratch » et n'attrape pas le focus (voir la règle de fenêtre plus bas).
-// Mod+S pour l'y rejoindre.
+// Spotify démarre sur le workspace « scratch », sans prendre le focus.
 spawn-at-startup "spotify"
 
-// Aucun surveillant de presse-papiers ici : la v5 gère l'historique
-// elle-même (clipboard_enabled dans config.toml). En lancer un en parallèle
-// créerait des doublons.
+// EasyEffects n'est plus lancé au démarrage : il rendait le micro des casques
+// Bluetooth muet (voir desktop.nix). Le lancer à la main si besoin.
 
-// La gestion de l'inactivité passe par swayidle (voir desktop.nix).
-
-// Verrouiller dès l'ouverture de session, si tu le souhaites un jour :
-// spawn-at-startup "noctalia" "msg" "lock"
-
-//////////////////////////////////////////////////////////////////////
-// Divers
-//////////////////////////////////////////////////////////////////////
+// --- Divers ---
 
 prefer-no-csd
 
 screenshot-path "~/Pictures/Screenshots/Screenshot_%Y-%m-%d_%H.%M.%S.png"
 
-// L'aide-mémoire natif ne s'affiche plus à l'ouverture de session : il est
-// remplacé par le plugin Noctalia, appelé à la demande par Mod+Shift+Slash.
+// Remplacé par l'aide-mémoire de Noctalia (Mod+Shift+Slash).
 hotkey-overlay {
     skip-at-startup
 }
@@ -213,8 +137,7 @@ animations {
     slowdown 0.7
 }
 
-// niri gère nativement le balayage 3 doigts pour les colonnes et les
-// workspaces, sans configuration. Seuls les coins actifs sont désactivés.
+// Gestes à 3 doigts natifs ; seuls les coins actifs sont coupés.
 gestures {
     hot-corners {
         off
@@ -227,34 +150,21 @@ environment {
     _JAVA_AWT_WM_NONREPARENTING "1"
     ELECTRON_OZONE_PLATFORM_HINT "auto"
     NIXOS_OZONE_WL "1"
-    // Méthode de saisie fcitx5.
-    // QT_IM_MODULE et INPUT_METHOD sont volontairement absents : en mode
-    // waylandFrontend (cf. i18n.inputMethod dans desktop.nix) les applis
-    // Wayland natives, Qt6 compris, passent par text-input-v3. Les reposer
-    // ici annulerait le correctif et ferait réapparaître l'avertissement.
-    // Ce qui suit ne concerne que les applis XWayland, qui n'ont pas accès
-    // au protocole Wayland et ont donc encore besoin du pont X11.
+    // fcitx5 pour les applis XWayland. Ne pas ajouter QT_IM_MODULE ni
+    // INPUT_METHOD : les applis Wayland passent par text-input-v3.
     XMODIFIERS "@im=fcitx"
     SDL_IM_MODULE "fcitx"
-    // GLFW ne parle que le protocole ibus, que fcitx5 sait émuler.
+    // GLFW ne parle qu'ibus, que fcitx5 émule.
     GLFW_IM_MODULE "ibus"
-    // Sans Plasma, le thème des applis Qt est piloté par qt6ct.
     QT_QPA_PLATFORMTHEME "qt6ct"
     DISPLAY ":0"
 }
 
-//////////////////////////////////////////////////////////////////////
-// Règles de fenêtres
-//////////////////////////////////////////////////////////////////////
+// --- Règles de fenêtres ---
 
-// Arrondi et transparence appliqués à toutes les fenêtres.
-//
-// draw-border-with-background false est indispensable ici : avec
-// prefer-no-csd, les fenêtres qui acceptent les décorations serveur voient
-// leur focus-ring peint comme un rectangle PLEIN derrière elles. Combiné à
-// opacity 0.9, l'active-color transparaissait au travers et la fenêtre
-// semblait perdre sa transparence dès qu'elle prenait le focus. À false, le
-// focus-ring redevient un simple contour.
+// Toutes les fenêtres : coins arrondis, légère transparence.
+// draw-border-with-background false : sinon, avec prefer-no-csd, le
+// focus-ring est peint en plein derrière la fenêtre et annule la transparence.
 window-rule {
     geometry-corner-radius 18
     clip-to-geometry true
@@ -262,47 +172,30 @@ window-rule {
     draw-border-with-background false
 }
 
-// Les fenêtres de jeu restent opaques (l'opacité globale gêne en jeu).
+// Jeux Steam opaques.
 window-rule {
     match app-id=r#"^steam_app"#
     opacity 1.0
 }
 
-// Toasts Steam. Steam ne passe PAS par le démon de notifications : il dessine
-// ses toasts lui-même dans une fenêtre CEF X11 (titre
-// notificationtoasts_<id>_desktop, ~425x105). Noctalia ne peut donc ni les
-// empiler, ni les garder en historique, ni leur appliquer ses durées — la
-// seule prise qu'on ait dessus, c'est la fenêtre.
-//
-// Pourquoi elles atterrissent au milieu : Steam positionne la fenêtre avec un
-// XMoveWindow, mais xwayland-satellite ne relaie pas la position des fenêtres
-// gérées. Niri n'a donc aucune consigne et centre le flottant. Le réglage
-// « position des notifications » côté Steam ne change rien pour la même
-// raison ; il faut recaler ici.
-//
-// Coin bas-droit : Noctalia est en top_right et sa pile descend depuis le
-// haut, donc les deux ne se marchent pas dessus.
+// Toasts Steam : dessinés par Steam lui-même et centrés faute de position
+// transmise par xwayland-satellite. Recalés en bas à droite, opaques.
 window-rule {
     match title=r#"^notificationtoasts_"#
     open-floating true
     open-focused false
     default-floating-position x=16 y=16 relative-to="bottom-right"
-    // Opaque comme les toasts Noctalia (backgroundOpacity 1) : l'opacité
-    // globale de 0.9 rend un texte court illisible sur fond de jeu.
     opacity 1.0
 }
 
-// Spotify, lancé au démarrage : il ne doit ni voler le focus au moment où tu
-// ouvres ta session, ni s'installer sur le workspace courant.
-// Si le workspace « scratch » n'existe pas, niri ouvre la fenêtre sur le
-// workspace courant — mais il est déclaré plus haut, donc ça n'arrivera pas.
+// Spotify : sur « scratch », sans voler le focus.
 window-rule {
     match app-id=r#"^spotify$"#
     open-on-workspace "scratch"
     open-focused false
 }
 
-// Utilitaires de configuration : ouverts flottants, à 45 % de large.
+// Utilitaires de réglage : flottants.
 window-rule {
     match app-id=r#"^(pavucontrol|org\.pulseaudio\.pavucontrol)$"#
     match app-id=r#"^nm-connection-editor$"#
@@ -312,8 +205,6 @@ window-rule {
     default-column-width { proportion 0.45; }
 }
 
-// Mission Center (Ctrl+Shift+Échap) : flottant, comme un gestionnaire de
-// tâches qu'on ouvre par-dessus le travail en cours puis qu'on referme.
 window-rule {
     match app-id=r#"^io\.missioncenter\.MissionCenter$"#
     open-floating true
@@ -321,23 +212,21 @@ window-rule {
     default-window-height { proportion 0.75; }
 }
 
-// Picture-in-Picture : flottant, ancré en bas à droite.
+// Picture-in-Picture : flottant, en bas à droite.
 window-rule {
     match title=r#"[Pp]icture[-\s]?[Ii]n[-\s]?[Pp]icture"#
     open-floating true
     default-floating-position x=32 y=32 relative-to="bottom-right"
 }
 
-// Dialogues de fichiers : flottants plutôt que tuilés.
+// Dialogues de fichiers : flottants.
 window-rule {
     match title=r#"^(Open File|Select a File|Open Folder|Save As|File Upload|Choose wallpaper|Library)"#
     match title=r#"wants to (save|open)$"#
     open-floating true
 }
 
-//////////////////////////////////////////////////////////////////////
-// Raccourcis
-//////////////////////////////////////////////////////////////////////
+// --- Raccourcis ---
 
 binds {
     //"Shell Noctalia"
@@ -345,38 +234,23 @@ binds {
     Mod+A           hotkey-overlay-title="Centre de contrôle" { spawn "noctalia" "msg" "panel-toggle" "control-center"; }
     Mod+I           hotkey-overlay-title="Réglages de Noctalia" { spawn "noctalia" "msg" "settings-toggle"; }
     Mod+L           hotkey-overlay-title="Verrouiller l'écran" { spawn "noctalia" "msg" "lock"; }
-    // Le presse-papiers a son propre panneau en v5, il ne passe plus par un
-    // onglet du lanceur. Les identifiants de panneaux valides sont launcher,
-    // control-center, notifications, clipboard et session ; la liste complète
-    // des commandes est donnée par `noctalia msg --help`.
+    // Panneaux : launcher, control-center, notifications, clipboard, session.
     Mod+V           hotkey-overlay-title="Historique du presse-papiers" { spawn "noctalia" "msg" "panel-toggle" "clipboard"; }
     Mod+Shift+V     hotkey-overlay-title="Historique du presse-papiers" { spawn "noctalia" "msg" "panel-toggle" "clipboard"; }
-    // Le calcul et les emoji se tapent dans le lanceur, avec les préfixes de
-    // fournisseurs de la v5 (« /emo » par exemple).
+    // Calcul et emoji : préfixes du lanceur (/emo…).
     Mod+Period      hotkey-overlay-title="Lanceur — calcul et emoji" { spawn "noctalia" "msg" "panel-toggle" "launcher"; }
     Mod+Slash       hotkey-overlay-title="Historique des notifications" { spawn "noctalia" "msg" "panel-toggle" "notifications"; }
     Mod+Alt+Slash   hotkey-overlay-title="Mode Ne pas déranger" { spawn "noctalia" "msg" "notification-dnd-toggle"; }
-    // theme-mode-toggle ne bascule PAS entre deux états : il cycle sur trois,
-    // sombre → clair → auto → sombre. Le mode « auto » suit le lever et le
-    // coucher du soleil calculés depuis ta position, et fait donc changer le
-    // thème tout seul — y compris la nuit. C'est ce qui est arrivé le
-    // 2026-08-16. On force donc directement le mode sombre.
+    // theme-mode-toggle passe aussi par « auto », qui change le thème tout
+    // seul : on force le sombre.
     Mod+Alt+D       hotkey-overlay-title="Forcer le thème sombre" { spawn "noctalia" "msg" "theme-mode-set" "dark"; }
     Ctrl+Mod+T      hotkey-overlay-title="Fond d'écran aléatoire" { spawn "noctalia" "msg" "wallpaper-random"; }
-    // Le menu de session est un panneau comme les autres en v5.
     Mod+Shift+E     hotkey-overlay-title="Menu de session" { spawn "noctalia" "msg" "panel-toggle" "session"; }
     Ctrl+Alt+Delete hotkey-overlay-title="Menu de session" { spawn "noctalia" "msg" "panel-toggle" "session"; }
-
-    // Aide-mémoire des raccourcis, fourni par le plugin kenn/keybind-cheatsheet.
-    // En v5 un plugin expose un panneau comme n'importe quel autre, adressé
-    // par <auteur>/<plugin>:<entrée> — l'identifiant se relève avec
-    // `noctalia msg plugins list`.
-    // Le plugin lit CE fichier et affiche les hotkey-overlay-title, catégorie
-    // par catégorie : c'est ce qui rend les descriptions ci-dessus utiles.
+    // Plugin kenn/keybind-cheatsheet : il lit ce fichier.
     Mod+Shift+Slash hotkey-overlay-title="Aide-mémoire des raccourcis" { spawn "noctalia" "msg" "panel-toggle" "kenn/keybind-cheatsheet:cheatsheet"; }
 
     //"Luminosité et volume"
-    // allow-when-locked : ces touches restent actives écran verrouillé.
     XF86MonBrightnessUp   allow-when-locked=true hotkey-overlay-title="Augmenter la luminosité" { spawn "noctalia" "msg" "brightness-up"; }
     XF86MonBrightnessDown allow-when-locked=true hotkey-overlay-title="Diminuer la luminosité" { spawn "noctalia" "msg" "brightness-down"; }
     XF86AudioRaiseVolume  allow-when-locked=true hotkey-overlay-title="Augmenter le volume" { spawn "noctalia" "msg" "volume-up"; }
@@ -389,12 +263,10 @@ binds {
     Print       hotkey-overlay-title="Capturer l'écran entier" { screenshot-screen; }
     Ctrl+Print  hotkey-overlay-title="Capturer la fenêtre active" { screenshot-window; }
 
-    // OCR et pipette : pas d'équivalent natif dans niri, on garde les outils.
     Mod+Shift+T hotkey-overlay-title="Texte d'une région vers le presse-papiers (OCR)" { spawn "sh" "-c" "grim -g \"$(slurp)\" /tmp/ocr.png && tesseract /tmp/ocr.png - | wl-copy && rm /tmp/ocr.png"; }
     Mod+Shift+C hotkey-overlay-title="Pipette de couleur" { spawn "hyprpicker" "-a"; }
 
-    // Le script s'appuie sur wf-recorder, compatible niri. L'appel
-    // `hyprctl monitors` qu'il contient reste à remplacer.
+    // record.sh contient encore un appel à `hyprctl monitors`, à remplacer.
     Mod+Alt+R       hotkey-overlay-title="Enregistrer l'écran" { spawn "sh" "-c" "~/.config/niri/scripts/record.sh"; }
     Mod+Shift+Alt+R hotkey-overlay-title="Enregistrer l'écran avec le son" { spawn "sh" "-c" "~/.config/niri/scripts/record.sh --fullscreen-sound"; }
 
@@ -405,22 +277,11 @@ binds {
     Mod+Alt+Space hotkey-overlay-title="Basculer entre flottant et tuilé" { toggle-window-floating; }
     Mod+Alt+F     hotkey-overlay-title="Plein écran" { fullscreen-window; }
 
-    // Agrandir une fenêtre, c'est se concentrer dessus : elle passe donc
-    // opaque en même temps. niri n'a pas de match is-maximized ni
-    // is-fullscreen en window-rule, la règle d'opacité ne peut pas suivre
-    // toute seule — on enchaîne les deux actions à la main.
-    //
-    // À savoir : toggle-window-rule-opacity pose un verrou PERSISTANT sur la
-    // fenêtre. Il ne se réarme ni en quittant le maximise, ni en quittant le
-    // plein écran, seulement à la fermeture de la fenêtre. Les deux bascules
-    // ne restent donc synchronisées que si tu ressors par le raccourci qui
-    // t'a fait entrer. Si une fenêtre reste opaque sans raison, réappuyer
-    // sur ce raccourci la remet d'aplomb.
+    // Agrandir rend aussi la fenêtre opaque. Le verrou d'opacité persiste
+    // jusqu'à la fermeture : ressortir par le même raccourci (le réappuyer si
+    // une fenêtre reste opaque).
     Mod+F         hotkey-overlay-title="Maximiser la colonne, en opaque" { spawn "sh" "-c" "niri msg action maximize-column && niri msg action toggle-window-rule-opacity"; }
     Mod+Shift+F   hotkey-overlay-title="Plein écran, en opaque" { spawn "sh" "-c" "niri msg action fullscreen-window && niri msg action toggle-window-rule-opacity"; }
-
-    // Épingler une fenêtre n'existe pas dans niri. Le plus proche est de la
-    // rendre flottante (Mod+Alt+Space) : elle reste alors au-dessus des tuiles.
 
     //"Focus et déplacement"
     Mod+Left  hotkey-overlay-title="Colonne précédente" { focus-column-left; }
@@ -436,9 +297,7 @@ binds {
     Mod+Home hotkey-overlay-title="Première colonne" { focus-column-first; }
     Mod+End  hotkey-overlay-title="Dernière colonne" { focus-column-last; }
 
-    // *-next plutôt que *-right : avec plus de deux écrans, -right ne fait
-    // rien s'il n'y a pas de moniteur physiquement à droite, alors que -next
-    // cycle dans l'ordre des écrans (et boucle sur le premier à la fin).
+    // -next plutôt que -right : parcourt tous les écrans en boucle.
     Mod+P       hotkey-overlay-title="Écran suivant" { focus-monitor-next; }
     Mod+Shift+P hotkey-overlay-title="Envoyer la fenêtre sur l'écran suivant" { move-window-to-monitor-next; }
 
@@ -450,7 +309,6 @@ binds {
     Mod+Backslash  hotkey-overlay-title="Absorber ou expulser la fenêtre à droite" { consume-or-expel-window-right; }
 
     //"Bureaux"
-    // Les bureaux sont empilés verticalement dans niri.
     Mod+1 hotkey-overlay-title="Aller au bureau 1" { focus-workspace 1; }
     Mod+2 hotkey-overlay-title="Aller au bureau 2" { focus-workspace 2; }
     Mod+3 hotkey-overlay-title="Aller au bureau 3" { focus-workspace 3; }
@@ -479,13 +337,7 @@ binds {
     Mod+Ctrl+Up   hotkey-overlay-title="Envoyer la colonne au bureau du dessus" { move-column-to-workspace-up; }
     Mod+Ctrl+Down hotkey-overlay-title="Envoyer la colonne au bureau du dessous" { move-column-to-workspace-down; }
 
-    // Variante ne déplaçant que la fenêtre focalisée, si la colonne en
-    // contient plusieurs :
-    // Mod+Ctrl+Shift+Up   { move-window-to-workspace-up; }
-    // Mod+Ctrl+Shift+Down { move-window-to-workspace-down; }
-
-    // Escamote Spotify : piri sort la fenêtre de l'écran et la ramène, sans
-    // changer de workspace. Si Spotify n'est pas lancé, piri le démarre.
+    // piri sort Spotify de l'écran et le ramène (et le lance s'il est fermé).
     Mod+M     hotkey-overlay-title="Afficher ou masquer Spotify" { spawn "piri" "scratchpads" "spotify" "toggle"; }
 
     Mod+S     hotkey-overlay-title="Aller au bureau scratch" { focus-workspace "scratch"; }
@@ -504,12 +356,9 @@ binds {
     Ctrl+Shift+Escape hotkey-overlay-title="Moniteur système (Mission Center)" { spawn "missioncenter"; }
 
     //"Session"
-    Mod+Shift+L hotkey-overlay-title="Mettre en veille" { spawn "systemctl" "suspend"; }
+    Mod+Shift+L hotkey-overlay-title="Verrouiller l'écran" { spawn "noctalia" "msg" "lock"; }
     Ctrl+Shift+Alt+Mod+Delete hotkey-overlay-title="Éteindre l'ordinateur" { spawn "systemctl" "poweroff"; }
     Mod+Shift+Q hotkey-overlay-title="Quitter niri" { quit; }
-
-    // Le shell est un service utilisateur : systemctl le redémarre proprement,
-    // là où le pkill de la v4 laissait l'ancien processus mourir à l'aveugle.
     Ctrl+Mod+R hotkey-overlay-title="Redémarrer le shell Noctalia" { spawn "systemctl" "--user" "restart" "noctalia"; }
 
     Mod+WheelScrollDown cooldown-ms=150 hotkey-overlay-title="Colonne suivante (molette)" { focus-column-right; }
