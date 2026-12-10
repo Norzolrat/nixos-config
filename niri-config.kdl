@@ -354,7 +354,7 @@ binds {
     Mod+Return  hotkey-overlay-title="Terminal (Alacritty)" { spawn "alacritty"; }
     Mod+W       hotkey-overlay-title="Navigateur (Zen)" { spawn "zen-beta"; }
     Mod+C       hotkey-overlay-title="Éditeur de code (VS Code)" { spawn "code"; }
-    Mod+E       hotkey-overlay-title="Explorateur de fichiers (Nautilus)" { spawn "nautilus"; }
+    Mod+E       hotkey-overlay-title="Explorateur de fichiers (Luciole)" { spawn "luciole"; }
     Mod+Shift+W hotkey-overlay-title="Suite bureautique (OnlyOffice)" { spawn "onlyoffice-desktopeditors"; }
     Ctrl+Mod+V  hotkey-overlay-title="Mixeur audio (pavucontrol)" { spawn "pavucontrol"; }
     Ctrl+Shift+Escape hotkey-overlay-title="Moniteur système (Mission Center)" { spawn "missioncenter"; }

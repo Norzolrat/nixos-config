@@ -22,12 +22,15 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Noctalia et son écran de connexion, sur des versions publiées. Pour monter
-    # de version : changer les deux tags ensemble, puis `nix flake lock`.
-    # Pas de follows : ils gardent leur propre nixpkgs, ce qui permet de
-    # télécharger les paquets depuis noctalia.cachix au lieu de les compiler.
+    # Projets Noctalia (shell, écran de connexion, gestionnaire de fichiers,
+    # compositeur), sur des versions publiées. Pour monter de version : changer
+    # les tags, puis `nix flake lock` ; Noctalia et son écran de connexion vont
+    # ensemble. Pas de follows : chacun garde son propre nixpkgs, ce qui permet
+    # de télécharger les paquets depuis noctalia.cachix au lieu de les compiler.
     noctalia.url = "github:noctalia-dev/noctalia/v5.7.0";
     noctalia-greeter.url = "github:noctalia-dev/noctalia-greeter/v1.7.2";
+    luciole.url = "github:noctalia-dev/luciole/v1.1.0";
+    umbriel.url = "github:noctalia-dev/umbriel/v1.0.0";
 
     zen-browser = {
       url = "github:0xc000022070/zen-browser-flake";

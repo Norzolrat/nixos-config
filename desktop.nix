@@ -62,6 +62,8 @@ let
   };
 in
 {
+  imports = [ inputs.umbriel.nixosModules.default ];
+
   # --- niri ---
 
   programs.niri = {
@@ -69,16 +71,24 @@ in
     package = niriPkgs.niri-stable;   # stable : pas de saut de version à chaque flake update
   };
 
-  # niri ne fournit pas de portail : gnome (capture d'écran) + gtk (fichiers).
+  # --- Umbriel ---
+
+  # Compositeur de Noctalia, en seconde session au choix sur l'écran de
+  # connexion. Config : umbriel-config.toml (reliée plus bas).
+  programs.umbriel.enable = true;
+
+  # niri ne fournit pas de portail : gnome (capture d'écran) + gtk. Fenêtres
+  # « Ouvrir / Enregistrer » : Luciole, gtk en secours (même règle que la
+  # config de portails livrée avec Umbriel).
   xdg.portal = {
     enable = true;
     extraPortals = with pkgs; [
       xdg-desktop-portal-gnome
       xdg-desktop-portal-gtk
-    ];
+    ] ++ [ config.programs.luciole.package ];
     config.niri = {
       default = [ "gnome" "gtk" ];
-      "org.freedesktop.impl.portal.FileChooser" = [ "gtk" ];
+      "org.freedesktop.impl.portal.FileChooser" = [ "luciole" "gtk" ];
     };
   };
 
@@ -89,6 +99,10 @@ in
   services.displayManager.noctalia-greeter = {
     enable = true;
     settings = {
+      # Session présélectionnée (Niri, Umbriel ou Steam au choix). Sans cette
+      # ligne, l'écran de connexion reprend la dernière session utilisée.
+      session.default = "Niri";
+
       cursor = {
         theme = "Bibata-Modern-Classic";
         size = 24;
@@ -192,11 +206,11 @@ in
 
   # --- Wayland ---
 
+  # XDG_CURRENT_DESKTOP n'est pas fixé ici : niri et Umbriel le posent eux-mêmes.
   environment.sessionVariables = {
     NIXOS_OZONE_WL = "1";           # Electron (VSCode…) en Wayland natif
     MOZ_ENABLE_WAYLAND = "1";       # Zen
     QT_QPA_PLATFORM = "wayland";
-    XDG_CURRENT_DESKTOP = "niri";
   };
 
   fonts.packages = with pkgs; [
@@ -343,5 +357,6 @@ in
     home.file.".config/wallpapers/default.png".source = ./wallpapers/default.png;  # fond par défaut de Noctalia
 
     programs.niri.config = builtins.readFile ./niri-config.kdl;
+    xdg.configFile."umbriel/config.toml".source = ./umbriel-config.toml;
   };
 }

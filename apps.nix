@@ -38,6 +38,16 @@ let
     '';
   });
 
+  # Zen passe par le portail (donc Luciole) pour « Ouvrir » et « Enregistrer
+  # sous » ; sans ça il garde sa fenêtre GTK. Valeur par défaut, modifiable
+  # dans about:config. extraPrefs et pas extraPolicies : l'emballage du flake
+  # Zen remplace le fichier de policies par un fichier vide.
+  zenWithPortal = inputs.zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.default.override {
+    extraPrefs = ''
+      defaultPref("widget.use-xdg-desktop-portal.file-picker", 1);
+    '';
+  };
+
   # REA n'accepte que Ghidra 12.1.x, nixpkgs est en 12.2.
   ghidra121 = pkgs.ghidra-bin.overrideAttrs (old: rec {
     version = "12.1.4";
@@ -48,10 +58,42 @@ let
   });
 in
 {
+  imports = [ inputs.luciole.nixosModules.default ];
+
+  # Gestionnaire de fichiers : Mod+E, dossiers, archives, téléphones (MTP via
+  # gvfs), « Afficher dans le dossier » et fenêtres Ouvrir / Enregistrer
+  # (portail, voir desktop.nix).
+  programs.luciole.enable = true;
+
+  # Thunderbird : même réglage que Zen, pour passer par Luciole.
+  programs.thunderbird = {
+    enable = true;
+    preferences."widget.use-xdg-desktop-portal.file-picker" = 1;
+    preferencesStatus = "default";
+  };
+
+  xdg.mime.defaultApplications = lib.genAttrs [
+    "inode/directory"
+    "application/zip"
+    "application/x-tar"
+    "application/x-7z-compressed"
+    "application/vnd.rar"
+    "application/x-rar"
+    "application/x-rar-compressed"
+    "application/x-compressed-tar"
+    "application/x-bzip2-compressed-tar"
+    "application/x-bzip-compressed-tar"
+    "application/x-xz-compressed-tar"
+    "application/x-zstd-compressed-tar"
+    "application/gzip"
+    "application/x-bzip2"
+    "application/x-xz"
+    "application/zstd"
+  ] (_: "dev.noctalia.luciole.desktop");
+
   environment.systemPackages = with pkgs; [
     # Internet et communication
-    inputs.zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.default
-    thunderbird
+    zenWithPortal
     vesktop
     discord
     anydeskFixed
@@ -73,7 +115,6 @@ in
     pavucontrol
 
     # Fichiers et système
-    nautilus
     mission-center
     btop
     fastfetch

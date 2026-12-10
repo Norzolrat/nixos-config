@@ -1,80 +1,130 @@
 # Configuration Umbriel (seconde session, niri reste la session par défaut).
-# Tirée du modèle livré avec Umbriel, sans les exemples commentés ; kitty
-# remplacé par Alacritty. Vérifier : umbriel config validate -c umbriel-config.toml
+# Base : le modèle livré avec Umbriel ; raccourcis alignés sur niri-config.kdl.
+# Vérifier : umbriel config validate -c umbriel-config.toml
 # Référence : https://docs.noctalia.dev/umbriel/
 
+# Spotify démarre caché dans son scratchpad (Mod+M). Noctalia est lancé par
+# systemd, fcitx5 par l'autostart XDG : pas besoin de les lister ici.
 [general]
+autostart = ["spotify"]
 
 [appearance.blur]
 radius = 3
 
+# --- Écrans (mêmes que niri ; positions en coordonnées logiques) ---
+
+[output.eDP-1]
+mode = "2880x1920@120"
+scale = 1.5
+position = [0, 0]
+
+[output.HDMI-A-1]
+mode = "1920x1080@60"
+scale = 1.0
+position = [1920, 0]
+
+# Iiyama PL3266Q sur l'eGPU
+[output.DP-6]
+mode = "2560x1440@143.912"
+scale = 1.0
+position = [1920, 0]
+
+# --- Entrées (mêmes que niri) ---
+
 [input.keyboard]
+layout = "us"
+repeat_delay = 250
+repeat_rate = 35
 numlock_toggle = true
 
-# --- Raccourcis ---
-# Cette table remplace tous les raccourcis intégrés : tout ce qui doit rester
-# disponible est listé ici.
+# Pas d'équivalent à middle-emulation de niri.
+[input.touchpad]
+tap = true
+natural_scroll = true
+disable_while_typing = true
+scroll_factor = 0.5
+tap_button_map = "left_right_middle"
+click_method = "button_areas"
+
+[input.focus]
+follows_mouse = "sloppy"
+
+# Écran tactile FTSC1000 associé à la dalle interne.
+[input.touch]
+map_to_output = "eDP-1"
+
+# --- Raccourcis (mêmes que niri) ---
+# Cette table remplace tous les raccourcis intégrés d'Umbriel.
 
 [keybinds]
 
-# Applications et session
-"Mod+Return" = { action = "spawn alacritty", repeat = false }
-"Mod" = "spawn noctalia msg panel-toggle launcher"
-"Mod+Q" = { action = "window-close", repeat = false }
-"Mod+Escape" = "session-quit"
-"Mod+Shift+Escape" = { action = "shortcuts-inhibit-toggle", allow_when_inhibited = true, repeat = false }
+# Shell Noctalia
+"Mod+D" = "spawn noctalia msg panel-toggle launcher"
+"Mod+A" = "spawn noctalia msg panel-toggle control-center"
+"Mod+I" = "spawn noctalia msg settings-toggle"
+"Mod+L" = { action = "spawn noctalia msg lock", repeat = false }
+"Mod+V" = "spawn noctalia msg panel-toggle clipboard"
+"Mod+Shift+V" = "spawn noctalia msg panel-toggle clipboard"
+"Mod+Period" = "spawn noctalia msg panel-toggle launcher"
+"Mod+Slash" = "spawn noctalia msg panel-toggle notifications"
+"Mod+Alt+Slash" = "spawn noctalia msg notification-dnd-toggle"
+"Mod+Alt+D" = "spawn noctalia msg theme-mode-set dark"
+"Mod+Ctrl+T" = "spawn noctalia msg wallpaper-random"
+"Mod+Shift+E" = "spawn noctalia msg panel-toggle session"
+"Ctrl+Alt+Delete" = "spawn noctalia msg panel-toggle session"
+# Aide-mémoire d'Umbriel (le plugin Noctalia ne lit que la config niri).
+"Mod+Shift+Slash" = { action = "cheatsheet-toggle", repeat = false }
 
-# Médias, volume et luminosité, via Noctalia (actifs écran verrouillé)
+# Luminosité, volume et médias (actifs écran verrouillé)
+"XF86MonBrightnessUp" = { action = "spawn noctalia msg brightness-up", allow_when_locked = true }
+"XF86MonBrightnessDown" = { action = "spawn noctalia msg brightness-down", allow_when_locked = true }
 "XF86AudioRaiseVolume" = { action = "spawn noctalia msg volume-up", allow_when_locked = true }
 "XF86AudioLowerVolume" = { action = "spawn noctalia msg volume-down", allow_when_locked = true }
 "XF86AudioMute" = { action = "spawn noctalia msg volume-mute", allow_when_locked = true, repeat = false }
+"XF86AudioMicMute" = { action = "spawn noctalia msg mic-mute", allow_when_locked = true, repeat = false }
 "XF86AudioPlay" = { action = "spawn noctalia msg media toggle", allow_when_locked = true, repeat = false }
 "XF86AudioNext" = { action = "spawn noctalia msg media next", allow_when_locked = true }
 "XF86AudioPrev" = { action = "spawn noctalia msg media previous", allow_when_locked = true }
-"XF86MonBrightnessUp" = { action = "spawn noctalia msg brightness-up", allow_when_locked = true }
-"XF86MonBrightnessDown" = { action = "spawn noctalia msg brightness-down", allow_when_locked = true }
+
+# Captures et enregistrement
+"Mod+Shift+S" = { action = "spawn noctalia msg screenshot-region", repeat = false }
+"Print" = { action = "spawn noctalia msg screenshot-fullscreen", repeat = false }
+"Ctrl+Print" = { action = "spawn noctalia msg screenshot-window", repeat = false }
+"Mod+Shift+T" = { action = 'spawn grim -g "$(slurp)" /tmp/ocr.png && tesseract /tmp/ocr.png - | wl-copy && rm /tmp/ocr.png', repeat = false }
+"Mod+Shift+C" = { action = "spawn hyprpicker -a", repeat = false }
+"Mod+Alt+R" = { action = "spawn ~/.config/niri/scripts/record.sh", repeat = false }
+"Mod+Shift+Alt+R" = { action = "spawn ~/.config/niri/scripts/record.sh --fullscreen-sound", repeat = false }
+
+# Fenêtres
+"Mod+Q" = { action = "window-close", repeat = false }
+"Alt+F4" = { action = "window-close", repeat = false }
+"Mod+Alt+Space" = { action = "window-toggle-floating", repeat = false }
+"Mod+Alt+F" = { action = "window-toggle-fullscreen", repeat = false }
+"Mod+F" = { action = "window-toggle-maximize", repeat = false }
+"Mod+Shift+F" = { action = "window-toggle-fullscreen", repeat = false }
 
 # Focus et déplacement
 "Mod+Left" = "window-focus-left"
-"Mod+Down" = "window-focus-down"
-"Mod+Up" = "window-focus-up"
 "Mod+Right" = "window-focus-right"
-"Mod+H" = "window-focus-left"
-"Mod+J" = "window-focus-down"
-"Mod+K" = "window-focus-up"
-"Mod+L" = "window-focus-right"
-"Mod+F1" = "window-focus-next"
+"Mod+Up" = "window-focus-up"
+"Mod+Down" = "window-focus-down"
 "Mod+Shift+Left" = "column-move-left"
-"Mod+Shift+Down" = "window-move-down"
-"Mod+Shift+Up" = "window-move-up"
 "Mod+Shift+Right" = "column-move-right"
-
-# État des fenêtres et disposition
-"Mod+T" = { action = "window-toggle-floating", repeat = false }
-"Mod+Shift+T" = { action = "window-focus-switch-floating", repeat = false }
-"Mod+P" = { action = "window-toggle-pinned", repeat = false }
-"Mod+M" = { action = "window-toggle-maximize-to-edges", repeat = false }
-"Mod+F" = { action = "window-toggle-fullscreen", repeat = false }
-"Mod+Ctrl+F" = { action = "window-toggle-maximize", repeat = false }
-"Mod+Alt+F" = { action = "window-toggle-windowed-fullscreen", repeat = false }
+"Mod+Shift+Up" = "window-move-up"
+"Mod+Shift+Down" = "window-move-down"
+"Mod+Home" = "column-focus-first"
+"Mod+End" = "column-focus-last"
+"Mod+P" = "output-focus-next"
+"Mod+Shift+P" = "window-move-to-output-next"
+"Mod+Semicolon" = "window-modify-primary-extent -0.1"
+"Mod+Apostrophe" = "window-modify-primary-extent +0.1"
 "Mod+R" = "window-cycle-primary-extent"
+# Pas d'équivalent à reset-window-height : cycle des largeurs à rebours.
 "Mod+Shift+R" = "window-cycle-primary-extent-back"
-"Mod+Minus" = "window-modify-primary-extent -0.02"
-"Mod+Equal" = "window-modify-primary-extent +0.02"
-"Mod+Ctrl+Minus" = "window-modify-secondary-extent -0.02"
-"Mod+Ctrl+Equal" = "window-modify-secondary-extent +0.02"
-"Mod+Comma" = "window-consume-left"
-"Mod+Period" = "window-consume-right"
-"Mod+Ctrl+Comma" = "window-consume-from-left"
-"Mod+Ctrl+Period" = "window-consume-from-right"
-"Mod+W" = { action = "column-toggle-tabbed", repeat = false }
-"Mod+Alt+Right" = "column-focus-tab-next"
-"Mod+Alt+Left" = "column-focus-tab-previous"
-"Mod+WheelUp" = "window-focus-left"
-"Mod+WheelDown" = "window-focus-right"
-"Mod+Ctrl+WheelUp" = "zoom-in"
-"Mod+Ctrl+WheelDown" = "zoom-out"
-"Mod+O" = { action = "overview-toggle", repeat = false }
+"Mod+Comma" = "window-consume-or-expel-left"
+"Mod+Backslash" = "window-consume-or-expel-right"
+"Mod+WheelDown" = { action = "window-focus-right", cooldown_ms = 150 }
+"Mod+WheelUp" = { action = "window-focus-left", cooldown_ms = 150 }
 
 # Bureaux (positions sur l'écran courant)
 "Mod+1" = "workspace-switch --index 1"
@@ -86,21 +136,56 @@ numlock_toggle = true
 "Mod+7" = "workspace-switch --index 7"
 "Mod+8" = "workspace-switch --index 8"
 "Mod+9" = "workspace-switch --index 9"
-"Mod+Shift+1" = "window-move-to-workspace --index 1"
-"Mod+Shift+2" = "window-move-to-workspace --index 2"
-"Mod+Shift+3" = "window-move-to-workspace --index 3"
-"Mod+Shift+4" = "window-move-to-workspace --index 4"
-"Mod+Shift+5" = "window-move-to-workspace --index 5"
-"Mod+Shift+6" = "window-move-to-workspace --index 6"
-"Mod+Shift+7" = "window-move-to-workspace --index 7"
-"Mod+Shift+8" = "window-move-to-workspace --index 8"
-"Mod+Shift+9" = "window-move-to-workspace --index 9"
+"Mod+0" = "workspace-switch --index 10"
+"Mod+Shift+1" = "column-move-to-workspace --index 1"
+"Mod+Shift+2" = "column-move-to-workspace --index 2"
+"Mod+Shift+3" = "column-move-to-workspace --index 3"
+"Mod+Shift+4" = "column-move-to-workspace --index 4"
+"Mod+Shift+5" = "column-move-to-workspace --index 5"
+"Mod+Shift+6" = "column-move-to-workspace --index 6"
+"Mod+Shift+7" = "column-move-to-workspace --index 7"
+"Mod+Shift+8" = "column-move-to-workspace --index 8"
+"Mod+Shift+9" = "column-move-to-workspace --index 9"
+"Mod+Shift+0" = "column-move-to-workspace --index 10"
+"Mod+Page_Down" = "workspace-next"
+"Mod+Page_Up" = "workspace-previous"
+"Mod+Ctrl+Up" = "column-move-to-workspace-previous"
+"Mod+Ctrl+Down" = "column-move-to-workspace-next"
 
-# Scratchpad
-"Mod+Shift+Space" = { action = "window-move-to-scratchpad", repeat = false }
-"Mod+Space" = "scratchpad-toggle"
-"Mod+Ctrl+Space" = { action = "window-restore-from-scratchpad", repeat = false }
-"Mod+Tab" = "scratchpad-focus-next"
+# Spotify par-dessus le bureau courant (scratchpad « music », plus bas).
+"Mod+M" = "scratchpad-toggle music"
+"Mod+S" = "workspace-switch scratch --create"
+"Mod+Alt+S" = "column-move-to-workspace scratch --create"
+"Mod+Tab" = { action = "overview-toggle", repeat = false }
+"Alt+Tab" = "window-focus-last"
+
+# Applications
+"Mod+Return" = { action = "spawn alacritty", repeat = false }
+"Mod+W" = { action = "spawn zen-beta", repeat = false }
+"Mod+C" = { action = "spawn code", repeat = false }
+"Mod+E" = { action = "spawn luciole", repeat = false }
+"Mod+Shift+W" = { action = "spawn onlyoffice-desktopeditors", repeat = false }
+"Mod+Ctrl+V" = { action = "spawn pavucontrol", repeat = false }
+"Ctrl+Shift+Escape" = { action = "spawn missioncenter", repeat = false }
+
+# Session
+"Mod+Shift+L" = { action = "spawn noctalia msg lock", repeat = false }
+"Mod+Ctrl+Shift+Alt+Delete" = { action = "spawn systemctl poweroff", repeat = false }
+"Mod+Shift+Q" = { action = "session-quit", repeat = false }
+"Mod+Ctrl+R" = { action = "spawn systemctl --user restart noctalia", repeat = false }
+
+# Propres à Umbriel, sans équivalent niri
+"Mod+Shift+Escape" = { action = "shortcuts-inhibit-toggle", allow_when_inhibited = true, repeat = false }
+"Mod+Ctrl+WheelUp" = "zoom-in"
+"Mod+Ctrl+WheelDown" = "zoom-out"
+
+# --- Scratchpad Spotify ---
+# Mod+M le montre ou le cache ; le lance s'il est fermé.
+
+[[scratchpad]]
+name = "music"
+spawn_when_empty = "spotify"
+hide_when_empty = true
 
 # --- Disposition ---
 
@@ -116,6 +201,10 @@ default_extent_fraction = 0.5
 
 [[window_rule]]
 blur = true
+
+[[window_rule]]
+match.app_id = "^spotify$"
+default_scratchpad = "music"
 
 [[window_rule]]
 match.app_id = "^dev.noctalia.Noctalia$"
