@@ -22,17 +22,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Noctalia v5 (C++). Retour à la v4 : "github:noctalia-dev/noctalia/legacy-v4".
-    noctalia = {
-      url = "github:noctalia-dev/noctalia";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    # Écran de connexion assorti à Noctalia.
-    noctalia-greeter = {
-      url = "github:noctalia-dev/noctalia-greeter";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    # Noctalia et son écran de connexion, sur des versions publiées. Pour monter
+    # de version : changer les deux tags ensemble, puis `nix flake lock`.
+    # Pas de follows : ils gardent leur propre nixpkgs, ce qui permet de
+    # télécharger les paquets depuis noctalia.cachix au lieu de les compiler.
+    noctalia.url = "github:noctalia-dev/noctalia/v5.7.0";
+    noctalia-greeter.url = "github:noctalia-dev/noctalia-greeter/v1.7.2";
 
     zen-browser = {
       url = "github:0xc000022070/zen-browser-flake";
