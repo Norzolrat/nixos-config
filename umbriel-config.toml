@@ -1,10 +1,11 @@
-# Configuration Umbriel (seconde session, niri reste la session par défaut).
+# Configuration Umbriel.
 # Base : le modèle livré avec Umbriel ; raccourcis alignés sur niri-config.kdl.
 # Vérifier : umbriel config validate -c umbriel-config.toml
 # Référence : https://docs.noctalia.dev/umbriel/
 
-# Spotify démarre caché dans son scratchpad (Mod+M). Noctalia est lancé par
-# systemd, fcitx5 par l'autostart XDG : pas besoin de les lister ici.
+# Spotify démarre caché dans son scratchpad (Mod+S pour le montrer/cacher).
+# Noctalia est lancé par systemd, fcitx5 par l'autostart XDG : pas besoin de
+# les lister ici.
 [general]
 autostart = ["spotify"]
 
@@ -102,6 +103,8 @@ map_to_output = "eDP-1"
 "Mod+Alt+F" = { action = "window-toggle-fullscreen", repeat = false }
 "Mod+F" = { action = "window-toggle-maximize", repeat = false }
 "Mod+Shift+F" = { action = "window-toggle-fullscreen", repeat = false }
+# Transparence de l'application active (script umbriel-opacity-toggle, desktop.nix).
+"Mod+Alt+T" = { action = "spawn umbriel-opacity-toggle", repeat = false }
 
 # Focus et déplacement
 "Mod+Left" = "window-focus-left"
@@ -151,12 +154,11 @@ map_to_output = "eDP-1"
 "Mod+Page_Up" = "workspace-previous"
 "Mod+Ctrl+Up" = "column-move-to-workspace-previous"
 "Mod+Ctrl+Down" = "column-move-to-workspace-next"
-
-# Spotify par-dessus le bureau courant (scratchpad « music », plus bas).
-"Mod+M" = "scratchpad-toggle music"
-"Mod+S" = "workspace-switch scratch --create"
-"Mod+Alt+S" = "column-move-to-workspace scratch --create"
+"Mod+S" = "scratchpad-toggle scratch"
+"Mod+Alt+S" = { action = "window-move-to-scratchpad scratch", repeat = false }
 "Mod+Tab" = { action = "overview-toggle", repeat = false }
+# Navigateur de bureaux (plugin Noctalia johnnyp0t/niri-workspace-stack).
+"Mod+Shift+Tab" = { action = "spawn noctalia msg panel-toggle johnnyp0t/niri-workspace-stack:navigator", repeat = false }
 "Alt+Tab" = "window-focus-last"
 
 # Applications
@@ -180,12 +182,10 @@ map_to_output = "eDP-1"
 "Mod+Ctrl+WheelDown" = "zoom-out"
 
 # --- Scratchpad Spotify ---
-# Mod+M le montre ou le cache ; le lance s'il est fermé.
+# Mod+S le montre ou le cache ; il est lancé s'il est fermé.
 
 [[scratchpad]]
-name = "music"
-spawn_when_empty = "spotify"
-hide_when_empty = true
+name = "scratch"
 
 # --- Disposition ---
 
@@ -202,9 +202,10 @@ default_extent_fraction = 0.5
 [[window_rule]]
 blur = true
 
+# Fenêtres translucides par défaut (le plein écran reste opaque).
+# Mod+Alt+T rend opaque l'application active, ou la remet en transparence.
 [[window_rule]]
-match.app_id = "^spotify$"
-default_scratchpad = "music"
+opacity = 0.9
 
 [[window_rule]]
 match.app_id = "^dev.noctalia.Noctalia$"

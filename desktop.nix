@@ -60,6 +60,42 @@ let
       fi
     '';
   };
+
+  # Mod+Alt+T (Umbriel) : rend opaque l'application active, ou la remet en
+  # transparence. Umbriel n'a ni action d'opacité ni règle par fenêtre : le
+  # script ajoute ou retire à chaud une règle « opacity = 1 » sur son app_id
+  # (toutes ses fenêtres). Oublié au redémarrage d'Umbriel.
+  umbrielOpacityToggle = pkgs.writeShellApplication {
+    name = "umbriel-opacity-toggle";
+    runtimeInputs = [ pkgs.jq ];
+    text = ''
+      app_id=$(umbriel focused-window --json | jq -r '.app_id // empty')
+      [ -n "$app_id" ] || exit 0
+
+      # Règles actives, avec ou sans la règle opaque de cette application.
+      rules=$(umbriel config get window_rule | jq -c --arg id "$app_id" '
+        ("^" + ($id | gsub("(?<c>[.^$*+?()\\[\\]{}|\\\\])"; "\\\(.c)")) + "$") as $re
+        | {match: {app_id: $re}, opacity: 1} as $opaque
+        | if any(.[]; . == $opaque) then map(select(. != $opaque)) else . + [$opaque] end
+      ')
+
+      # Plus aucune application opaque : on revient aux règles du fichier.
+      if ! jq -e 'any(.[]; keys == ["match", "opacity"] and (.match | keys) == ["app_id"] and .opacity == 1)' <<<"$rules" >/dev/null; then
+        umbriel config unset window_rule || true
+        exit 0
+      fi
+
+      # config set attend du TOML : conversion en tables en ligne.
+      umbriel config set window_rule "$(jq -r '
+        def toml:
+          if type == "object" then
+            "{" + (to_entries | map((.key | if test("^[A-Za-z0-9_-]+$") then . else tojson end) + " = " + (.value | toml)) | join(", ")) + "}"
+          elif type == "array" then "[" + (map(toml) | join(", ")) + "]"
+          else tojson end;
+        toml
+      ' <<<"$rules")"
+    '';
+  };
 in
 {
   imports = [ inputs.umbriel.nixosModules.default ];
@@ -101,7 +137,7 @@ in
     settings = {
       # Session présélectionnée (Niri, Umbriel ou Steam au choix). Sans cette
       # ligne, l'écran de connexion reprend la dernière session utilisée.
-      session.default = "Niri";
+      session.default = "Umbriel";
 
       cursor = {
         theme = "Bibata-Modern-Classic";
@@ -188,6 +224,7 @@ in
     hyprpicker        # pipette (Mod+Shift+C)
     wf-recorder       # enregistrement d'écran
     spotifyToggle     # Mod+M
+    umbrielOpacityToggle  # Mod+Alt+T (Umbriel)
 
     bibata-cursors
     libsForQt5.qt5ct
